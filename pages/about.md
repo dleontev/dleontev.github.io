@@ -23,6 +23,8 @@ For changes, I think through who may be affected, how we’ll check that the ser
 
 I earned my computer science degree at the University of Washington Bothell, where I'm now pursuing a Master of Science in Computer Science & Software Engineering. I'm also working toward additional professional certifications.
 
+My research interests include agentic software development, especially how developers work with AI agents to design, build, and maintain software.
+
 I'm building on my day-to-day administration work through personal projects in release automation, verification, and recovery planning. My [projects]({% link pages/projects.html %}) and [technical articles]({% link pages/blog.html %}) use personal, lab, or sanitized examples.
 
 ## Technical skills
