@@ -21,7 +21,7 @@ For changes, I think through who may be affected, how we’ll check that the ser
 ## Education and interests
 {: #professional-focus}
 
-I earned my computer science degree at the University of Washington Bothell, where I'm now pursuing a Master of Science in Computer Science & Software Engineering. I'm also working toward additional professional certifications.
+I earned my computer science degree at the University of Washington Bothell, where I'm now pursuing a [Master of Science in Computer Science & Software Engineering](https://www.uwb.edu/stem/graduate/mscsse).
 
 My research interests include agentic software development, especially how developers work with AI agents to design, build, and maintain software.
 
