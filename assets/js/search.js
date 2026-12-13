@@ -13,7 +13,11 @@
     const query = input.value.trim().toLocaleLowerCase();
     region.hidden = !query; clear.hidden = !input.value;
     if (!query) { status.textContent = ''; return; }
-    const matches = posts.filter(post => `${post.title} ${post.tags.join(' ')} ${post.description}`.toLocaleLowerCase().includes(query));
+    const terms = query.split(/\s+/);
+    const matches = posts.filter(post => {
+      const searchableText = `${post.title} ${post.tags.join(' ')} ${post.description}`.toLocaleLowerCase();
+      return terms.every(term => searchableText.includes(term));
+    });
     status.textContent = matches.length ? `${matches.length} matching article${matches.length === 1 ? '' : 's'}.` : 'No matching articles. Try another title or topic, or browse all articles below.';
     matches.forEach(post => {
       const item = document.createElement('li');
