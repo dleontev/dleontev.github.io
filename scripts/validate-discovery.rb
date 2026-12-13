@@ -3,6 +3,7 @@ require 'nokogiri'
 require 'yaml'
 require 'uri'
 require 'date'
+require 'time'
 require 'set'
 
 def validate_discovery(documents, manifest, root)
@@ -36,7 +37,14 @@ def validate_discovery(documents, manifest, root)
       unless modified.empty?
         declared = expected[location]&.fetch('last_modified_at', nil)
         raise "lastmod needs an explicit source date: #{location}" unless declared
-        raise "lastmod differs from source date: #{location}" unless Date.iso8601(modified.first.text) == Date.parse(declared)
+        lastmod = modified.first.text
+        matches = if declared.match?(/\A\d{4}-\d{2}-\d{2}\z/)
+                    Date.iso8601(lastmod) == Date.iso8601(declared)
+                  else
+                    # Jekyll renders timestamps in the build time zone at whole-second precision.
+                    Time.iso8601(lastmod) == Time.parse(declared).floor
+                  end
+        raise "lastmod differs from source date: #{location}" unless matches
       end
       location
     end

@@ -7,6 +7,7 @@ require "fileutils"
 require "stringio"
 require "logger"
 require_relative "../_plugins/validation-manifest"
+require_relative "validate-discovery"
 
 ROOT = File.expand_path("..", __dir__)
 CONFIG = YAML.safe_load_file(File.join(ROOT, "_config.yml"))
@@ -80,6 +81,48 @@ permalink: /guides/relocated/
   assert(pages.first["url"] == "/guides/relocated/", "Relocated post permalink was lost")
 end
 puts "PASS: relocated collections retain their identity and resolved URLs"
+
+original_timezone = ENV["TZ"]
+begin
+  ENV["TZ"] = "UTC"
+  fixture do |source, site|
+    %w[sitemap.xml robots.txt].each { |path| write(source, path, File.read(File.join(ROOT, path))) }
+    {
+      "offset-timestamp" => "2026-12-08T22:58:00-08:00",
+      "date-only" => '"2026-11-03"',
+    }.each do |name, modified|
+      write(source, "#{name}.html", <<~HTML)
+        ---
+        title: #{name}
+        permalink: /#{name}/
+        last_modified_at: #{modified}
+        ---
+        <!doctype html>
+        <link rel="canonical" href="#{CONFIG.fetch('url')}#{CONFIG.fetch('baseurl')}/#{name}/">
+      HTML
+    end
+    site.process
+    manifest = JSON.parse(File.read(ValidationManifest.path(site)))
+    documents = manifest.fetch("pages").to_h do |page|
+      output = page.fetch("output")
+      [output, Nokogiri::HTML(File.read(File.join(site.dest, output)))]
+    end
+    failures = validate_discovery(documents, manifest, site.dest)
+    assert(failures.empty?, "Valid sitemap modification dates were rejected: #{failures.join('; ')}")
+
+    sitemap_path = File.join(site.dest, "sitemap.xml")
+    sitemap = File.read(sitemap_path)
+    utc_timestamp = "2026-12-09T06:58:00+00:00"
+    assert(sitemap.include?(utc_timestamp), "Sitemap timestamp did not cross midnight in the fixture")
+    File.write(sitemap_path, sitemap.sub(utc_timestamp, "2026-12-09T06:59:00+00:00"))
+    failures = validate_discovery(documents, manifest, site.dest)
+    assert(failures.one? && failures.first.include?("lastmod differs from source date"),
+           "Sitemap accepted an incorrect modification time: #{failures.inspect}")
+  end
+ensure
+  ENV["TZ"] = original_timezone
+end
+puts "PASS: sitemap checks date-only values and timestamps that cross midnight"
 
 def expect_rejected(content, expected_error, label)
   fixture do |source, site|
