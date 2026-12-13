@@ -75,13 +75,28 @@ for (const focusTarget of ['button', 'link']) {
     await expect(menuButton).toBeFocused();
   });
 }
+test('search matches every term across the title, tags and description', async ({page}) => {
+  await page.goto('/blog/');
+  const field = page.getByRole('searchbox', {name:'Search articles'});
+  const matches = page.getByRole('region', {name:'Search results'}).getByRole('link');
+  const dnsArticle = 'DNS or Connectivity? How to Triage an Unreachable Service';
+  await expect(field).toBeEnabled();
+
+  await field.fill('DNS service');
+  await expect(matches).toHaveText([dnsArticle]);
+
+  await field.fill('  cLIENT   NETWORKING  unreachable  ');
+  await expect(matches).toHaveText([dnsArticle]);
+});
 test('search separates results from the archive and clears without losing focus',async({page})=>{
   await page.goto('/blog/'); const field=page.getByRole('searchbox',{name:'Search articles'}); await expect(field).toBeEnabled();
   const query=data.pages.find(p=>p.collection==='posts' && p.tags?.length).title;
   await field.fill(query); await expect(page.locator('#results-container a')).toHaveCount(1); await expect(page.locator('#results-container p')).not.toBeEmpty();
-  await field.fill('zzzz-no-match'); await expect(page.getByRole('status')).toContainText('No matching articles');
+  await field.fill('DNS zzzz-no-match'); await expect(page.getByRole('status')).toContainText('No matching articles');
+  await expect(page.locator('#results-container a')).toHaveCount(0);
   await expect(page.getByRole('heading',{name:'All articles',exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Clear search'}).click(); await expect(field).toBeFocused(); await expect(page.locator('#search-results')).toBeHidden();
+  await expect(field).toHaveValue('');
 });
 test('failed and malformed search can retry while browsing remains available',async({page})=>{
   let requests=0; await page.route('**/search.json',route=>{requests++; return requests===1 ? route.fulfill({status:503,body:'Unavailable'}) : route.continue();});
