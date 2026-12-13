@@ -53,6 +53,28 @@ test('mobile menu and changing theme action work by keyboard and persist',async(
   await page.keyboard.press('Escape'); await expect(menu).toBeFocused(); await expect(menu).toHaveAttribute('aria-expanded','false');
   await page.goto('/about/'); await menu.click(); await expect(page.getByRole('button',{name:'Switch to light mode',exact:true})).toBeVisible();
 });
+for (const focusTarget of ['button', 'link']) {
+  test(`Escape closes the mobile menu from the menu ${focusTarget}`, async ({page}) => {
+    await page.setViewportSize({width:390,height:844});
+    await page.goto('/');
+    const nav = page.getByRole('navigation', {name:'Main navigation'});
+    const menuButton = nav.getByRole('button', {name:'Menu', exact:true});
+    const homeLink = nav.getByRole('link', {name:'Home', exact:true});
+
+    await menuButton.focus();
+    await page.keyboard.press('Enter');
+    await expect(menuButton).toHaveAttribute('aria-expanded', 'true');
+    await expect(homeLink).toBeVisible();
+
+    if (focusTarget === 'link') await page.keyboard.press('Tab');
+    await expect(focusTarget === 'link' ? homeLink : menuButton).toBeFocused();
+    await page.keyboard.press('Escape');
+
+    await expect(menuButton).toHaveAttribute('aria-expanded', 'false');
+    await expect(homeLink).toBeHidden();
+    await expect(menuButton).toBeFocused();
+  });
+}
 test('search separates results from the archive and clears without losing focus',async({page})=>{
   await page.goto('/blog/'); const field=page.getByRole('searchbox',{name:'Search articles'}); await expect(field).toBeEnabled();
   const query=data.pages.find(p=>p.collection==='posts' && p.tags?.length).title;

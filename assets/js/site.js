@@ -8,10 +8,14 @@
       menu.hidden = mobile.matches && !open;
     };
     const sync = () => { toggle.hidden = !mobile.matches; setOpen(false); };
+    const closeOnEscape = event => {
+      if (event.key !== 'Escape' || !mobile.matches || menu.hidden) return;
+      setOpen(false);
+      toggle.focus();
+    };
     toggle.addEventListener('click', () => setOpen(toggle.getAttribute('aria-expanded') !== 'true'));
-    menu.addEventListener('keydown', event => {
-      if (event.key === 'Escape' && mobile.matches) { setOpen(false); toggle.focus(); }
-    });
+    toggle.addEventListener('keydown', closeOnEscape);
+    menu.addEventListener('keydown', closeOnEscape);
     mobile.addEventListener('change', sync);
     sync();
   }
